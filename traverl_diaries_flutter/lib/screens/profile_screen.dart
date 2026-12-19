@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart'
+    hide UserProfile;
 import 'package:traverl_diaries_client/traverl_diaries_client.dart';
 
 import '../client.dart';
 import '../providers/app_providers.dart';
 import '../theme/app_theme.dart';
+import 'sign_in_screen.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -33,11 +36,28 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!client.auth.isAuthenticated) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Profile & Sign In')),
+        body: SignInScreen(
+          child: const SizedBox.shrink(),
+        ),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Profile'),
         actions: [
           IconButton(icon: const Icon(Icons.refresh), onPressed: _reload),
+          IconButton(
+            icon: const Icon(Icons.logout),
+            tooltip: 'Sign Out',
+            onPressed: () async {
+              await client.auth.signOutDevice();
+              if (mounted) _reload();
+            },
+          ),
         ],
       ),
       body: ListView(

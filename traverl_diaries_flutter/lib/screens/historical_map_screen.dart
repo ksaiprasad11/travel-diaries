@@ -1,8 +1,10 @@
+import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:traverl_diaries_client/traverl_diaries_client.dart';
 
@@ -22,6 +24,82 @@ class _HistoricalMapScreenState extends ConsumerState<HistoricalMapScreen> {
   static const _eras = [1985, 2000, 2010, 2013, 2020, 2025];
   int _eraIndex = 3; // 2013
   Place? _selectedPlace;
+  LatLng? _tappedPoint;
+
+  Future<void> _onMapTap(LatLng point) async {
+    setState(() {
+      _tappedPoint = point;
+      _selectedPlace = Place(
+        name: 'Loading place info...',
+        description: 'Fetching location details...',
+        category: 'Location',
+        latitude: point.latitude,
+        longitude: point.longitude,
+        city: '',
+        state: '',
+      );
+    });
+
+    try {
+      final nearby = await client.place.getNearbyPlaces(
+        latitude: point.latitude,
+        longitude: point.longitude,
+        radiusMeters: 250.0,
+      );
+      if (nearby.isNotEmpty && mounted) {
+        setState(() => _selectedPlace = nearby.first);
+        return;
+      }
+
+      final uri = Uri.parse(
+        'https://nominatim.openstreetmap.org/reverse?format=json&lat=${point.latitude}&lon=${point.longitude}',
+      );
+      final res = await http.get(uri, headers: {
+        'User-Agent': 'TravelDiariesApp/1.0',
+      });
+      if (res.statusCode == 200 && mounted) {
+        final data = jsonDecode(res.body) as Map<String, dynamic>;
+        final addr = (data['address'] as Map<String, dynamic>?) ?? {};
+        final name = (data['name'] as String?)?.isNotEmpty == true
+            ? data['name'] as String
+            : (addr['suburb'] ?? addr['road'] ?? addr['city'] ?? 'Selected Place')
+                .toString();
+        final city = (addr['city'] ?? addr['town'] ?? addr['county'] ?? '')
+            .toString();
+        final state = (addr['state'] ?? '').toString();
+        final displayName = (data['display_name'] ?? '').toString();
+
+        setState(() {
+          _selectedPlace = Place(
+            name: name,
+            description: displayName.isNotEmpty
+                ? displayName
+                : 'No additional details available.',
+            category: (data['type'] ?? 'Place').toString(),
+            latitude: point.latitude,
+            longitude: point.longitude,
+            city: city,
+            state: state,
+          );
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _selectedPlace = Place(
+            name: 'Selected Location',
+            description:
+                'Coordinates: ${point.latitude.toStringAsFixed(4)}, ${point.longitude.toStringAsFixed(4)}',
+            category: 'Location',
+            latitude: point.latitude,
+            longitude: point.longitude,
+            city: '',
+            state: '',
+          );
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -73,6 +151,7 @@ class _HistoricalMapScreenState extends ConsumerState<HistoricalMapScreen> {
                   options: MapOptions(
                     initialCenter: activeLoc,
                     initialZoom: 14.5,
+                    onTap: (_, point) => _onMapTap(point),
                   ),
                   children: [
                     TileLayer(
@@ -81,8 +160,19 @@ class _HistoricalMapScreenState extends ConsumerState<HistoricalMapScreen> {
                       userAgentPackageName: 'com.traverldiaries.app',
                     ),
                     MarkerLayer(
-                      markers: places
-                          .map(
+                      markers: [
+                        if (_tappedPoint != null)
+                          Marker(
+                            point: _tappedPoint!,
+                            width: 36,
+                            height: 36,
+                            child: const Icon(
+                              Icons.place,
+                              color: AppTheme.warmGold,
+                              size: 32,
+                            ),
+                          ),
+                        ...places.map(
                             (place) => Marker(
                               point: LatLng(place.latitude, place.longitude),
                               width: 40,
@@ -97,8 +187,8 @@ class _HistoricalMapScreenState extends ConsumerState<HistoricalMapScreen> {
                                 ),
                               ),
                             ),
-                          )
-                          .toList(),
+                          ),
+                      ],
                     ),
                   ],
                 ),
@@ -136,7 +226,9 @@ class _EarthPlaceCard extends StatelessWidget {
       elevation: 8,
       clipBehavior: Clip.antiAlias,
       child: FutureBuilder<List<Story>>(
-        future: client.story.listStoriesByPlace(place.id!),
+        future: place.id != null
+            ? client.story.listStoriesByPlace(place.id!)
+            : Future.value(const <Story>[]),
         builder: (context, snapshot) {
           final stories = snapshot.data ?? const <Story>[];
           final firstStory = stories.firstOrNull;
@@ -173,7 +265,10 @@ class _EarthPlaceCard extends StatelessWidget {
                   ],
                 ),
               ),
-              _EarthPlaceImage(storyId: firstStory?.id),
+              _EarthPlaceImage(
+                storyId: firstStory?.id,
+                placeName: place.name,
+              ),
               Expanded(
                 child: ListView(
                   padding: const EdgeInsets.all(14),
@@ -259,11 +354,15 @@ class _EarthPlaceCard extends StatelessWidget {
 }
 
 class _EarthPlaceImage extends StatelessWidget {
-  const _EarthPlaceImage({required this.storyId});
+  const _EarthPlaceImage({
+    required this.storyId,
+    required this.placeName,
+  });
 
   final int? storyId;
+  final String placeName;
 
-  Future<ByteData?> _loadImage() async {
+  Future<ByteData?> _loadStoryImage() async {
     if (storyId == null) return null;
     final details = await client.story.getStoryDetails(storyId!);
     final img = details?.media
@@ -276,13 +375,34 @@ class _EarthPlaceImage extends StatelessWidget {
     );
   }
 
+  Future<String?> _loadWikiImageUrl() async {
+    if (placeName.trim().isEmpty || placeName == 'Loading place info...') {
+      return null;
+    }
+    try {
+      final encoded = Uri.encodeComponent(placeName.trim());
+      final uri = Uri.parse(
+        'https://en.wikipedia.org/api/rest_v1/page/summary/$encoded',
+      );
+      final res = await http.get(uri, headers: {
+        'User-Agent': 'TravelDiariesApp/1.0',
+      });
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body) as Map<String, dynamic>;
+        final thumb = data['thumbnail'] as Map<String, dynamic>?;
+        return thumb?['source'] as String?;
+      }
+    } catch (_) {}
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       height: 160,
       width: double.infinity,
       child: FutureBuilder<ByteData?>(
-        future: _loadImage(),
+        future: _loadStoryImage(),
         builder: (context, snap) {
           if (snap.hasData && snap.data != null) {
             return Image.memory(
@@ -290,17 +410,33 @@ class _EarthPlaceImage extends StatelessWidget {
               fit: BoxFit.cover,
             );
           }
-          return Container(
-            color: const Color(0xFF2B312E),
-            child: const Center(
-              child: Icon(
-                Icons.account_balance,
-                color: Colors.white38,
-                size: 44,
-              ),
-            ),
+          return FutureBuilder<String?>(
+            future: _loadWikiImageUrl(),
+            builder: (context, wikiSnap) {
+              if (wikiSnap.hasData && wikiSnap.data != null) {
+                return Image.network(
+                  wikiSnap.data!,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => _placeholder(),
+                );
+              }
+              return _placeholder();
+            },
           );
         },
+      ),
+    );
+  }
+
+  Widget _placeholder() {
+    return Container(
+      color: const Color(0xFF2B312E),
+      child: const Center(
+        child: Icon(
+          Icons.account_balance,
+          color: Colors.white38,
+          size: 44,
+        ),
       ),
     );
   }
