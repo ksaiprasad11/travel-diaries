@@ -1,0 +1,8 @@
+class: StoryDetails
+fields:
+  story: Story
+  place: Place
+  author: UserProfile
+  media: List<StoryMedia>
+  sources: List<StorySource>
+  isBookmarked: bool

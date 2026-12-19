@@ -1,0 +1,45 @@
+emailIdp:
+  - startOtpLogin:
+  - verifyOtpLoginCode:
+  - finishOtpLogin:
+  - finishOtpRegistration:
+  - login:
+  - startRegistration:
+  - verifyRegistrationCode:
+  - finishRegistration:
+  - startPasswordReset:
+  - verifyPasswordResetCode:
+  - finishPasswordReset:
+  - hasAccount:
+jwtRefresh:
+  - refreshAccessToken:
+aiAssistant:
+  - summarizeStory:
+  - askAboutStory:
+moderation:
+  - getStats:
+  - listQueue:
+  - getReviewDetails:
+  - reviewStory:
+  - seedDemoData:
+place:
+  - listPlaces:
+  - getPlaceById:
+  - getNearbyPlaces:
+story:
+  - listApprovedStories:
+  - listStoriesByPlace:
+  - getStoryById:
+  - getStoryDetails:
+  - uploadMedia:
+  - getMediaBytes:
+  - createStorySubmission:
+  - listMySubmissions:
+  - toggleBookmark:
+  - listBookmarkedStories:
+  - getStoryTranslation:
+userProfile:
+  - getCurrentProfile:
+  - upsertProfile:
+greeting:
+  - hello:

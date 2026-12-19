@@ -1,0 +1,12 @@
+class: StoryMedia
+table: story_media
+fields:
+  storyId: int, relation(parent=stories)
+  mediaType: MediaType
+  storagePath: String
+  caption: String?
+  durationSeconds: int?
+  createdAt: DateTime, default=now
+indexes:
+  story_media_story_idx:
+    fields: storyId

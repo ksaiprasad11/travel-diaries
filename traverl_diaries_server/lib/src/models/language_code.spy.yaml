@@ -1,0 +1,6 @@
+enum: LanguageCode
+serialized: byName
+values:
+  - en
+  - te
+  - hi

@@ -1,0 +1,18 @@
+class: Story
+table: stories
+fields:
+  placeId: int, relation(parent=places)
+  authorId: int, relation(parent=user_profiles)
+  title: String
+  content: String
+  originalLanguage: LanguageCode, default=en
+  status: StoryStatus, default=pendingReview
+  createdAt: DateTime, default=now
+  updatedAt: DateTime, default=now
+indexes:
+  stories_place_idx:
+    fields: placeId
+  stories_author_idx:
+    fields: authorId
+  stories_status_idx:
+    fields: status

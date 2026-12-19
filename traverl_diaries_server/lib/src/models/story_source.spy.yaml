@@ -1,0 +1,13 @@
+class: StorySource
+table: story_sources
+fields:
+  storyId: int, relation(parent=stories)
+  title: String
+  url: String?
+  citation: String?
+  permissionNote: String?
+  verifiedById: int?, relation(parent=user_profiles)
+  createdAt: DateTime, default=now
+indexes:
+  story_sources_story_idx:
+    fields: storyId

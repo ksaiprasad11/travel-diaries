@@ -1,0 +1,7 @@
+enum: StoryStatus
+serialized: byName
+values:
+  - pendingReview
+  - sourceVerified
+  - communityMemory
+  - rejected

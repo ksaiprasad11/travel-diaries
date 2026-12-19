@@ -1,0 +1,12 @@
+class: StoryTranslation
+table: story_translations
+fields:
+  storyId: int, relation(parent=stories)
+  language: LanguageCode
+  translatedTitle: String
+  translatedContent: String
+  createdAt: DateTime, default=now
+indexes:
+  story_translations_unique_idx:
+    fields: storyId, language
+    unique: true

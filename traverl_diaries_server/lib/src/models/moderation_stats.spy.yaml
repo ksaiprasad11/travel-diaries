@@ -1,0 +1,8 @@
+class: ModerationStats
+fields:
+  totalSubmissions: int
+  pendingCount: int
+  approvedCount: int
+  rejectedCount: int
+  sourceVerifiedCount: int
+  communityMemoryCount: int

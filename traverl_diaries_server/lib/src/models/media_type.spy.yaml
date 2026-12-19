@@ -1,0 +1,5 @@
+enum: MediaType
+serialized: byName
+values:
+  - image
+  - audio

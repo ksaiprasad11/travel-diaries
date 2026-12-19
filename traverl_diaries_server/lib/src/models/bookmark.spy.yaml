@@ -1,0 +1,10 @@
+class: Bookmark
+table: bookmarks
+fields:
+  userId: int, relation(parent=user_profiles)
+  storyId: int, relation(parent=stories)
+  createdAt: DateTime, default=now
+indexes:
+  bookmarks_unique_idx:
+    fields: userId, storyId
+    unique: true

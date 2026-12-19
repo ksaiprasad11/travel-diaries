@@ -1,0 +1,12 @@
+class: Contribution
+table: contributions
+fields:
+  storyId: int, relation(parent=stories)
+  contributorId: int, relation(parent=user_profiles)
+  note: String?
+  createdAt: DateTime, default=now
+indexes:
+  contributions_story_idx:
+    fields: storyId
+  contributions_user_idx:
+    fields: contributorId

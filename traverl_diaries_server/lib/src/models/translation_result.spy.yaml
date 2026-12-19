@@ -1,0 +1,7 @@
+class: TranslationResult
+fields:
+  title: String
+  content: String
+  language: LanguageCode
+  isTranslated: bool
+  statusMessage: String?

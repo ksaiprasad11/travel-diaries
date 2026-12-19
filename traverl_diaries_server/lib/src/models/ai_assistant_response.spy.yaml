@@ -1,0 +1,8 @@
+class: AiAssistantResponse
+fields:
+  answerText: String
+  verificationStatus: StoryStatus
+  evidenceReferences: List<StorySource>
+  isFallback: bool
+  insufficientEvidence: bool
+  notice: String?

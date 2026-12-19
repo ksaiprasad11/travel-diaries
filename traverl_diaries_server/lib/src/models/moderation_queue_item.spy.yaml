@@ -1,0 +1,8 @@
+class: ModerationQueueItem
+fields:
+  story: Story
+  place: Place
+  author: UserProfile
+  imageCount: int
+  audioCount: int
+  sourceCount: int

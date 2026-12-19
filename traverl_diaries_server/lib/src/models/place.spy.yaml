@@ -1,0 +1,16 @@
+class: Place
+table: places
+fields:
+  name: String
+  description: String
+  category: String
+  latitude: double
+  longitude: double
+  city: String
+  state: String
+  createdAt: DateTime, default=now
+indexes:
+  places_coords_idx:
+    fields: latitude, longitude
+  places_category_idx:
+    fields: category

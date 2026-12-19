@@ -1,0 +1,13 @@
+class: UserProfile
+table: user_profiles
+fields:
+  authUserId: UuidValue
+  displayName: String
+  preferredLanguage: LanguageCode, default=en
+  bio: String?
+  isModerator: bool, default=false
+  createdAt: DateTime, default=now
+indexes:
+  user_profiles_auth_user_idx:
+    fields: authUserId
+    unique: true

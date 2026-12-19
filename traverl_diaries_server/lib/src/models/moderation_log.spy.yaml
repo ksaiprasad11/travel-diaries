@@ -1,0 +1,14 @@
+class: ModerationLog
+table: moderation_logs
+fields:
+  storyId: int, relation(parent=stories)
+  adminUserId: int, relation(parent=user_profiles)
+  previousStatus: StoryStatus
+  newStatus: StoryStatus
+  notes: String?
+  createdAt: DateTime, default=now
+indexes:
+  moderation_logs_story_idx:
+    fields: storyId
+  moderation_logs_created_idx:
+    fields: createdAt

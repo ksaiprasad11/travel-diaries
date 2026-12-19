@@ -1,0 +1,4 @@
+class: ModerationReviewDetails
+fields:
+  details: StoryDetails
+  history: List<ModerationLog>
