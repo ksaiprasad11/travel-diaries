@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:record/record.dart';
+import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 import 'package:traverl_diaries_client/traverl_diaries_client.dart';
 
 import '../client.dart';
@@ -119,6 +120,14 @@ class _ContributeStoryScreenState extends ConsumerState<ContributeStoryScreen> {
   }
 
   Future<void> _submit() async {
+    if (!client.auth.isAuthenticated) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please sign in on the Profile tab before submitting a story.'),
+        ),
+      );
+      return;
+    }
     if (!_formKey.currentState!.validate()) return;
     if (!_confirmedOwnership) {
       ScaffoldMessenger.of(context).showSnackBar(

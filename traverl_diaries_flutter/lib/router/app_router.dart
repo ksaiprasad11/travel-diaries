@@ -5,6 +5,7 @@ import '../screens/admin_moderation_screen.dart';
 import '../screens/ai_assistant_screen.dart';
 import '../screens/contribute_story_screen.dart';
 import '../screens/explore_screen.dart';
+import '../screens/historical_map_screen.dart';
 import '../screens/map_screen.dart';
 import '../screens/moderation_review_screen.dart';
 import '../screens/placeholder_screens.dart';
@@ -34,6 +35,10 @@ final appRouter = GoRouter(
         final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
         return ModerationReviewScreen(storyId: id);
       },
+    ),
+    GoRoute(
+      path: '/historical-map',
+      builder: (context, state) => const HistoricalMapScreen(),
     ),
     GoRoute(
       path: '/walk',

@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,6 +20,7 @@ class MapScreen extends ConsumerStatefulWidget {
 class _MapScreenState extends ConsumerState<MapScreen> {
   final MapController _mapController = MapController();
   bool _simulateMode = false;
+  Place? _selectedPlace;
 
   @override
   void initState() {
@@ -59,7 +61,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
               action: SnackBarAction(
                 label: 'View',
                 textColor: Colors.white,
-                onPressed: () => _showPlaceSheet(context, fresh.first),
+                onPressed: () => setState(() => _selectedPlace = fresh.first),
               ),
             ),
           );
@@ -71,6 +73,11 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       appBar: AppBar(
         title: const Text('Story Map'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.layers_outlined),
+            tooltip: '2D Historical Map (MapLibre)',
+            onPressed: () => context.push('/historical-map'),
+          ),
           IconButton(
             icon: const Icon(Icons.directions_walk),
             tooltip: 'Walk Mode',
@@ -96,6 +103,17 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 ref.read(simulatedLocationProvider.notifier).state = null;
                 _mapController.move(activeLoc, 15);
               },
+            ),
+          if (_selectedPlace != null)
+            Positioned(
+              top: 72,
+              right: 16,
+              bottom: 16,
+              width: 340,
+              child: _PlaceDetailPanel(
+                place: _selectedPlace!,
+                onClose: () => setState(() => _selectedPlace = null),
+              ),
             ),
         ],
       ),
@@ -153,10 +171,12 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                       width: 40,
                       height: 40,
                       child: GestureDetector(
-                        onTap: () => _showPlaceSheet(context, place),
-                        child: const Icon(
+                        onTap: () => setState(() => _selectedPlace = place),
+                        child: Icon(
                           Icons.location_on,
-                          color: AppTheme.mutedTerracotta,
+                          color: _selectedPlace?.id == place.id
+                              ? AppTheme.forestGreen
+                              : AppTheme.mutedTerracotta,
                           size: 36,
                         ),
                       ),
@@ -253,11 +273,21 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                   ),
                   subtitle: Text(nearbyAsync.valueOrNull!.first.name),
                   trailing: const Icon(Icons.chevron_right),
-                  onTap: () => _showPlaceSheet(
-                    context,
-                    nearbyAsync.valueOrNull!.first,
+                  onTap: () => setState(
+                    () => _selectedPlace = nearbyAsync.valueOrNull!.first,
                   ),
                 ),
+              ),
+            ),
+          if (_selectedPlace != null)
+            Positioned(
+              top: 72,
+              right: 16,
+              bottom: 16,
+              width: 340,
+              child: _PlaceDetailPanel(
+                place: _selectedPlace!,
+                onClose: () => setState(() => _selectedPlace = null),
               ),
             ),
         ],
@@ -274,63 +304,149 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       ),
     );
   }
+}
 
-  void _showPlaceSheet(BuildContext context, Place place) {
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (context) {
-        return FutureBuilder<List<Story>>(
-          future: client.story.listStoriesByPlace(place.id!),
-          builder: (context, snapshot) {
-            final stories = snapshot.data ?? const <Story>[];
-            return Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    place.name,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${place.city}, ${place.state} • ${place.category}',
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(place.description),
-                  const SizedBox(height: 16),
-                  if (snapshot.connectionState == ConnectionState.waiting)
-                    const LinearProgressIndicator()
-                  else if (stories.isEmpty)
-                    const Text('No approved stories for this place yet.')
-                  else
-                    ...stories.take(3).map(
-                          (s) => ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: const Icon(Icons.auto_stories_outlined),
-                            title: Text(s.title),
-                            subtitle: Text(
-                              s.content,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            trailing: const Icon(Icons.chevron_right),
-                            onTap: s.id != null
-                                ? () {
-                                    Navigator.pop(context);
-                                    context.push('/story/${s.id}');
-                                  }
-                                : null,
+class _PlaceDetailPanel extends StatelessWidget {
+  const _PlaceDetailPanel({
+    required this.place,
+    required this.onClose,
+  });
+
+  final Place place;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      elevation: 6,
+      clipBehavior: Clip.antiAlias,
+      child: FutureBuilder<List<Story>>(
+        future: client.story.listStoriesByPlace(place.id!),
+        builder: (context, snapshot) {
+          final stories = snapshot.data ?? const <Story>[];
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _PlaceHeaderImage(storyId: stories.firstOrNull?.id, onClose: onClose),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    Text(
+                      place.name,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${place.city}, ${place.state} • ${place.category}',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      place.description,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Stories',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    if (snapshot.connectionState == ConnectionState.waiting)
+                      const LinearProgressIndicator()
+                    else if (stories.isEmpty)
+                      const Text('No approved stories for this place yet.')
+                    else
+                      ...stories.map(
+                        (s) => ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(
+                            Icons.auto_stories_outlined,
+                            color: AppTheme.mutedTerracotta,
                           ),
+                          title: Text(s.title),
+                          subtitle: Text(
+                            s.content,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: s.id != null
+                              ? () => context.push('/story/${s.id}')
+                              : null,
                         ),
-                ],
+                      ),
+                  ],
+                ),
               ),
-            );
-          },
-        );
-      },
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _PlaceHeaderImage extends StatelessWidget {
+  const _PlaceHeaderImage({required this.storyId, required this.onClose});
+
+  final int? storyId;
+  final VoidCallback onClose;
+
+  Future<ByteData?> _loadFirstImage() async {
+    if (storyId == null) return null;
+    final details = await client.story.getStoryDetails(storyId!);
+    final img = details?.media
+        .where((m) => m.mediaType == MediaType.image)
+        .firstOrNull;
+    if (img == null) return null;
+    return client.story.getMediaBytes(
+      storyId: storyId!,
+      storagePath: img.storagePath,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        SizedBox(
+          height: 150,
+          width: double.infinity,
+          child: FutureBuilder<ByteData?>(
+            future: _loadFirstImage(),
+            builder: (context, snap) {
+              if (snap.hasData && snap.data != null) {
+                return Image.memory(
+                  snap.data!.buffer.asUint8List(),
+                  fit: BoxFit.cover,
+                );
+              }
+              return Container(
+                color: AppTheme.forestGreen.withValues(alpha: 0.15),
+                child: const Center(
+                  child: Icon(
+                    Icons.account_balance,
+                    size: 48,
+                    color: AppTheme.forestGreen,
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        Positioned(
+          top: 8,
+          right: 8,
+          child: CircleAvatar(
+            backgroundColor: Colors.black54,
+            child: IconButton(
+              icon: const Icon(Icons.close, color: Colors.white, size: 18),
+              onPressed: onClose,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

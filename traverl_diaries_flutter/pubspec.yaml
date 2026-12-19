@@ -39,6 +39,7 @@ dependencies:
   record: ^5.2.0
   just_audio: ^0.9.46
   flutter_tts: ^4.2.0
+  maplibre: ^0.3.3
   traverl_diaries_client:
     path: ../traverl_diaries_client
   serverpod_flutter: 4.2.0
