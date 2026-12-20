@@ -11,9 +11,31 @@ import '../client.dart';
 import '../providers/map_providers.dart';
 
 Future<void> identifyPlaceFromPhoto(BuildContext context, WidgetRef ref) async {
+  final source = await showModalBottomSheet<ImageSource>(
+    context: context,
+    builder: (ctx) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            leading: const Icon(Icons.photo_camera),
+            title: const Text('Take Photo (Camera)'),
+            onTap: () => Navigator.pop(ctx, ImageSource.camera),
+          ),
+          ListTile(
+            leading: const Icon(Icons.photo_library),
+            title: const Text('Choose from Gallery'),
+            onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (source == null || !context.mounted) return;
+
   final picker = ImagePicker();
   final picked = await picker.pickImage(
-    source: ImageSource.gallery,
+    source: source,
     imageQuality: 80,
     maxWidth: 1280,
   );
