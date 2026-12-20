@@ -1,11 +1,16 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../client.dart';
+import '../providers/map_providers.dart';
 
-Future<void> identifyPlaceFromPhoto(BuildContext context) async {
+Future<void> identifyPlaceFromPhoto(BuildContext context, WidgetRef ref) async {
   final picker = ImagePicker();
   final picked = await picker.pickImage(
     source: ImageSource.gallery,
@@ -29,12 +34,31 @@ Future<void> identifyPlaceFromPhoto(BuildContext context) async {
             mimeType: 'image/jpeg',
           ),
           builder: (ctx, snapshot) {
+            String? name;
+            double? lat;
+            double? lng;
+            String summary = snapshot.data ?? '';
+
+            if (snapshot.hasData) {
+              try {
+                final cleaned = snapshot.data!
+                    .replaceAll('```json', '')
+                    .replaceAll('```', '')
+                    .trim();
+                final parsed = jsonDecode(cleaned) as Map<String, dynamic>;
+                name = parsed['name'] as String?;
+                lat = (parsed['latitude'] as num?)?.toDouble();
+                lng = (parsed['longitude'] as num?)?.toDouble();
+                summary = (parsed['summary'] as String?) ?? summary;
+              } catch (_) {}
+            }
+
             return Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'On-Spot Place Identifier',
+                  name ?? 'On-Spot Place Identifier',
                   style: Theme.of(ctx).textTheme.titleLarge,
                 ),
                 const SizedBox(height: 12),
@@ -51,12 +75,29 @@ Future<void> identifyPlaceFromPhoto(BuildContext context) async {
                 if (snapshot.connectionState == ConnectionState.waiting) ...[
                   const LinearProgressIndicator(),
                   const SizedBox(height: 8),
-                  const Text('Analyzing photo...'),
+                  const Text('Identifying structure...'),
                 ] else if (snapshot.hasError)
                   Text('Error: ${snapshot.error}')
-                else
-                  Text(snapshot.data ?? 'No details available.'),
-                const SizedBox(height: 16),
+                else ...[
+                  Text(summary),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: () {
+                        if (lat != null && lng != null) {
+                          ref.read(simulatedLocationProvider.notifier).state =
+                              LatLng(lat, lng);
+                        }
+                        Navigator.pop(ctx);
+                        context.go('/map');
+                      },
+                      icon: const Icon(Icons.map_outlined),
+                      label: const Text('Open on Map & View Stories'),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
               ],
             );
           },

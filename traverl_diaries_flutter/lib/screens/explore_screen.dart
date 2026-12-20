@@ -22,7 +22,7 @@ class ExploreScreen extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.photo_camera_outlined),
             tooltip: 'Identify Place from Photo',
-            onPressed: () => identifyPlaceFromPhoto(context),
+            onPressed: () => identifyPlaceFromPhoto(context, ref),
           ),
           IconButton(
             icon: const Icon(Icons.add_circle_outline),

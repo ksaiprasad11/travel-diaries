@@ -487,7 +487,7 @@ class StoryEndpoint extends Endpoint {
       request.headers.set('Authorization', 'Bearer $apiKey');
       request.write(
         jsonEncode({
-          'model': 'google/gemini-2.0-flash-001',
+          'model': 'openai/gpt-4o-mini',
           'messages': [
             {
               'role': 'user',

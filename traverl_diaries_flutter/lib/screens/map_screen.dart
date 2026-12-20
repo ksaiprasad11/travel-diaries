@@ -79,7 +79,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
           IconButton(
             icon: const Icon(Icons.photo_camera_outlined),
             tooltip: 'Identify Place from Photo',
-            onPressed: () => identifyPlaceFromPhoto(context),
+            onPressed: () => identifyPlaceFromPhoto(context, ref),
           ),
           IconButton(
             icon: const Icon(Icons.layers_outlined),

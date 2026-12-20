@@ -195,7 +195,7 @@ class AiAssistantEndpoint extends Endpoint {
       request.headers.set('Authorization', 'Bearer ${apiKey.trim()}');
       request.write(
         jsonEncode({
-          'model': 'google/gemini-2.0-flash-001',
+          'model': 'openai/gpt-4o-mini',
           'messages': [
             {
               'role': 'user',
@@ -203,9 +203,9 @@ class AiAssistantEndpoint extends Endpoint {
                 {
                   'type': 'text',
                   'text':
-                      'Identify this place or landmark. Provide its name, location, '
-                      'and a concise historical and cultural overview. '
-                      'If you are unsure, say so clearly.',
+                      'Identify this place or landmark. Return ONLY valid JSON with keys: '
+                      '"name" (short place name), "latitude" (number), "longitude" (number), '
+                      'and "summary" (concise historical and cultural overview).',
                 },
                 {
                   'type': 'image_url',
