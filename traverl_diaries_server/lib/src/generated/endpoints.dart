@@ -447,6 +447,32 @@ class Endpoints extends _is.EndpointDispatch {
                         language: params['language'],
                       ),
         ),
+        'identifyPlaceFromImage': _is.MethodConnector(
+          name: 'identifyPlaceFromImage',
+          params: {
+            'imageBytes': _is.ParameterDescription(
+              name: 'imageBytes',
+              type: _is.getType<_idt.ByteData>(),
+              nullable: false,
+            ),
+            'mimeType': _is.ParameterDescription(
+              name: 'mimeType',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['aiAssistant'] as _iix7si4u.AiAssistantEndpoint)
+                      .identifyPlaceFromImage(
+                        session,
+                        imageBytes: params['imageBytes'],
+                        mimeType: params['mimeType'],
+                      ),
+        ),
       },
     );
     connectors['moderation'] = _is.EndpointConnector(

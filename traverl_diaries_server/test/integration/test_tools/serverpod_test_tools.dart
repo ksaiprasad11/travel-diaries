@@ -765,6 +765,41 @@ class _AiAssistantEndpoint {
       }
     });
   }
+
+  _ida.Future<String> identifyPlaceFromImage(
+    _ist.TestSessionBuilder sessionBuilder, {
+    required _idt.ByteData imageBytes,
+    required String mimeType,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'aiAssistant',
+            method: 'identifyPlaceFromImage',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'aiAssistant',
+          methodName: 'identifyPlaceFromImage',
+          parameters: _ist.testObjectToJson({
+            'imageBytes': imageBytes,
+            'mimeType': mimeType,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<String>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
 }
 
 class _ModerationEndpoint {

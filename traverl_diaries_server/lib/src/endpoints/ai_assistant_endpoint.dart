@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:serverpod/serverpod.dart';
 import '../generated/protocol.dart';
 
@@ -173,4 +174,64 @@ class AiAssistantEndpoint extends Endpoint {
         LanguageCode.te => 'Telugu',
         LanguageCode.hi => 'Hindi',
       };
+
+  Future<String> identifyPlaceFromImage(
+    Session session, {
+    required ByteData imageBytes,
+    String mimeType = 'image/jpeg',
+  }) async {
+    final apiKey = session.passwords['geminiApiKey'];
+    if (apiKey == null || apiKey.trim().isEmpty) {
+      return 'AI Place Identification is not configured on the server (missing geminiApiKey).';
+    }
+
+    final base64Image = base64Encode(imageBytes.buffer.asUint8List());
+    final uri = Uri.parse(
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey.trim()}',
+    );
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
+    try {
+      final request = await client.postUrl(uri).timeout(
+            const Duration(seconds: 20),
+          );
+      request.headers.contentType = ContentType.json;
+      request.write(
+        jsonEncode({
+          'contents': [
+            {
+              'parts': [
+                {
+                  'text':
+                      'Identify this place or landmark. Provide its name, location, '
+                      'and a concise historical and cultural overview. '
+                      'If you are unsure, say so clearly.',
+                },
+                {
+                  'inlineData': {
+                    'mimeType': mimeType,
+                    'data': base64Image,
+                  },
+                },
+              ],
+            },
+          ],
+        }),
+      );
+      final response = await request.close().timeout(
+            const Duration(seconds: 20),
+          );
+      final body = await response.transform(utf8.decoder).join();
+      if (response.statusCode != 200) {
+        return 'Could not identify place (provider error ${response.statusCode}).';
+      }
+      final decoded = jsonDecode(body) as Map<String, dynamic>;
+      final text = (decoded['candidates'] as List).first['content']['parts']
+          .first['text'] as String;
+      return text.trim();
+    } catch (_) {
+      return 'Place identification is temporarily unavailable. Please try again.';
+    } finally {
+      client.close();
+    }
+  }
 }

@@ -16,6 +16,7 @@ jwtRefresh:
 aiAssistant:
   - summarizeStory:
   - askAboutStory:
+  - identifyPlaceFromImage:
 moderation:
   - getStats:
   - listQueue:

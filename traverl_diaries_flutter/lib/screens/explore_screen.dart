@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:traverl_diaries_client/traverl_diaries_client.dart';
 
 import '../providers/app_providers.dart';
+import '../services/place_identifier.dart';
 import '../theme/app_theme.dart';
 
 class ExploreScreen extends ConsumerWidget {
@@ -18,6 +19,11 @@ class ExploreScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Travel Diaries'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.photo_camera_outlined),
+            tooltip: 'Identify Place from Photo',
+            onPressed: () => identifyPlaceFromPhoto(context),
+          ),
           IconButton(
             icon: const Icon(Icons.add_circle_outline),
             tooltip: 'Contribute Story',

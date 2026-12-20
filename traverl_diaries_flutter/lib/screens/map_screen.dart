@@ -1,13 +1,16 @@
+import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:traverl_diaries_client/traverl_diaries_client.dart';
 
 import '../client.dart';
 import '../providers/map_providers.dart';
+import '../services/place_identifier.dart';
 import '../theme/app_theme.dart';
 
 class MapScreen extends ConsumerStatefulWidget {
@@ -73,6 +76,11 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       appBar: AppBar(
         title: const Text('Story Map'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.photo_camera_outlined),
+            tooltip: 'Identify Place from Photo',
+            onPressed: () => identifyPlaceFromPhoto(context),
+          ),
           IconButton(
             icon: const Icon(Icons.layers_outlined),
             tooltip: '2D Historical Map (MapLibre)',
@@ -327,7 +335,11 @@ class _PlaceDetailPanel extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _PlaceHeaderImage(storyId: stories.firstOrNull?.id, onClose: onClose),
+              _PlaceHeaderImage(
+                storyId: stories.firstOrNull?.id,
+                placeName: place.name,
+                onClose: onClose,
+              ),
               Expanded(
                 child: ListView(
                   padding: const EdgeInsets.all(16),
@@ -388,9 +400,14 @@ class _PlaceDetailPanel extends StatelessWidget {
 }
 
 class _PlaceHeaderImage extends StatelessWidget {
-  const _PlaceHeaderImage({required this.storyId, required this.onClose});
+  const _PlaceHeaderImage({
+    required this.storyId,
+    required this.placeName,
+    required this.onClose,
+  });
 
   final int? storyId;
+  final String placeName;
   final VoidCallback onClose;
 
   Future<ByteData?> _loadFirstImage() async {
@@ -404,6 +421,25 @@ class _PlaceHeaderImage extends StatelessWidget {
       storyId: storyId!,
       storagePath: img.storagePath,
     );
+  }
+
+  Future<String?> _loadWikiImageUrl() async {
+    if (placeName.trim().isEmpty) return null;
+    try {
+      final encoded = Uri.encodeComponent(placeName.trim());
+      final uri = Uri.parse(
+        'https://en.wikipedia.org/api/rest_v1/page/summary/$encoded',
+      );
+      final res = await http.get(uri, headers: {
+        'User-Agent': 'TravelDiariesApp/1.0',
+      });
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body) as Map<String, dynamic>;
+        final thumb = data['thumbnail'] as Map<String, dynamic>?;
+        return thumb?['source'] as String?;
+      }
+    } catch (_) {}
+    return null;
   }
 
   @override
@@ -422,15 +458,18 @@ class _PlaceHeaderImage extends StatelessWidget {
                   fit: BoxFit.cover,
                 );
               }
-              return Container(
-                color: AppTheme.forestGreen.withValues(alpha: 0.15),
-                child: const Center(
-                  child: Icon(
-                    Icons.account_balance,
-                    size: 48,
-                    color: AppTheme.forestGreen,
-                  ),
-                ),
+              return FutureBuilder<String?>(
+                future: _loadWikiImageUrl(),
+                builder: (context, wikiSnap) {
+                  if (wikiSnap.hasData && wikiSnap.data != null) {
+                    return Image.network(
+                      wikiSnap.data!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => _placeholder(),
+                    );
+                  }
+                  return _placeholder();
+                },
               );
             },
           ),
@@ -447,6 +486,19 @@ class _PlaceHeaderImage extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _placeholder() {
+    return Container(
+      color: AppTheme.forestGreen.withValues(alpha: 0.15),
+      child: const Center(
+        child: Icon(
+          Icons.account_balance,
+          size: 48,
+          color: AppTheme.forestGreen,
+        ),
+      ),
     );
   }
 }

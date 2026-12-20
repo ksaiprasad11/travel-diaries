@@ -405,6 +405,18 @@ class EndpointAiAssistant extends _isc.EndpointRef {
       'language': language,
     },
   );
+
+  _ida.Future<String> identifyPlaceFromImage({
+    required _idt.ByteData imageBytes,
+    required String mimeType,
+  }) => caller.callServerEndpoint<String>(
+    'aiAssistant',
+    'identifyPlaceFromImage',
+    {
+      'imageBytes': imageBytes,
+      'mimeType': mimeType,
+    },
+  );
 }
 
 /// {@category Endpoint}
