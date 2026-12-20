@@ -133,36 +133,32 @@ class AiAssistantEndpoint extends Endpoint {
   }
 
   Future<String> _callGemini(String apiKey, String prompt) async {
-    final uri = Uri.parse(
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=$apiKey',
-    );
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+    final uri = Uri.parse('https://openrouter.ai/api/v1/chat/completions');
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
     try {
       final request = await client.postUrl(uri).timeout(
-            const Duration(seconds: 15),
+            const Duration(seconds: 20),
           );
       request.headers.contentType = ContentType.json;
+      request.headers.set('Authorization', 'Bearer $apiKey');
       request.write(
         jsonEncode({
-          'contents': [
-            {
-              'parts': [
-                {'text': prompt},
-              ],
-            },
+          'model': 'google/gemini-2.0-flash-001',
+          'messages': [
+            {'role': 'user', 'content': prompt},
           ],
         }),
       );
       final response = await request.close().timeout(
-            const Duration(seconds: 15),
+            const Duration(seconds: 20),
           );
       final body = await response.transform(utf8.decoder).join();
       if (response.statusCode != 200) {
         throw Exception('AI provider error ${response.statusCode}');
       }
       final decoded = jsonDecode(body) as Map<String, dynamic>;
-      final text = (decoded['candidates'] as List).first['content']['parts']
-          .first['text'] as String;
+      final text = (decoded['choices'] as List).first['message']['content']
+          as String;
       return text.trim();
     } finally {
       client.close();
@@ -180,36 +176,39 @@ class AiAssistantEndpoint extends Endpoint {
     required ByteData imageBytes,
     String mimeType = 'image/jpeg',
   }) async {
-    final apiKey = session.passwords['geminiApiKey'];
+    final apiKey = session.passwords['openRouterApiKey'] ??
+        session.passwords['geminiApiKey'];
     if (apiKey == null || apiKey.trim().isEmpty) {
-      return 'AI Place Identification is not configured on the server (missing geminiApiKey).';
+      return 'AI Place Identification is not configured on the server (missing openRouterApiKey).';
     }
 
     final base64Image = base64Encode(imageBytes.buffer.asUint8List());
-    final uri = Uri.parse(
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey.trim()}',
-    );
+    final uri = Uri.parse('https://openrouter.ai/api/v1/chat/completions');
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
     try {
       final request = await client.postUrl(uri).timeout(
             const Duration(seconds: 20),
           );
       request.headers.contentType = ContentType.json;
+      request.headers.set('Authorization', 'Bearer ${apiKey.trim()}');
       request.write(
         jsonEncode({
-          'contents': [
+          'model': 'google/gemini-2.0-flash-001',
+          'messages': [
             {
-              'parts': [
+              'role': 'user',
+              'content': [
                 {
+                  'type': 'text',
                   'text':
                       'Identify this place or landmark. Provide its name, location, '
                       'and a concise historical and cultural overview. '
                       'If you are unsure, say so clearly.',
                 },
                 {
-                  'inlineData': {
-                    'mimeType': mimeType,
-                    'data': base64Image,
+                  'type': 'image_url',
+                  'image_url': {
+                    'url': 'data:$mimeType;base64,$base64Image',
                   },
                 },
               ],
@@ -225,8 +224,8 @@ class AiAssistantEndpoint extends Endpoint {
         return 'Could not identify place (provider error ${response.statusCode}).';
       }
       final decoded = jsonDecode(body) as Map<String, dynamic>;
-      final text = (decoded['candidates'] as List).first['content']['parts']
-          .first['text'] as String;
+      final text = (decoded['choices'] as List).first['message']['content']
+          as String;
       return text.trim();
     } catch (_) {
       return 'Place identification is temporarily unavailable. Please try again.';
