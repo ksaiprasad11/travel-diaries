@@ -177,7 +177,9 @@ class AiAssistantEndpoint extends Endpoint {
     String mimeType = 'image/jpeg',
   }) async {
     final apiKey = session.passwords['openRouterApiKey'] ??
-        session.passwords['geminiApiKey'];
+        session.passwords['geminiApiKey'] ??
+        Platform.environment['camerakey'] ??
+        Platform.environment['openRouterApiKey'];
     if (apiKey == null || apiKey.trim().isEmpty) {
       return 'AI Place Identification is not configured on the server (missing openRouterApiKey).';
     }

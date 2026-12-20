@@ -396,7 +396,9 @@ class StoryEndpoint extends Endpoint {
     }
 
     final apiKey = session.passwords['openRouterApiKey'] ??
-        session.passwords['geminiApiKey'];
+        session.passwords['geminiApiKey'] ??
+        Platform.environment['camerakey'] ??
+        Platform.environment['openRouterApiKey'];
     if (apiKey == null || apiKey.trim().isEmpty) {
       return TranslationResult(
         title: story.title,
